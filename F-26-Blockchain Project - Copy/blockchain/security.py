@@ -35,7 +35,6 @@ def sha256_hash(data):
 
     return hashlib.sha256(raw_data).hexdigest()
 
-
 def generate_rsa_key_pair(bits=2048):
     """Generate an RSA public and private key pair."""
 
@@ -52,7 +51,6 @@ def generate_rsa_key_pair(bits=2048):
 
     return private_key, public_key
 
-
 def sign_payload(payload, private_key_pem):
     """Sign audit data using RSA-PSS and SHA-256."""
 
@@ -63,7 +61,6 @@ def sign_payload(payload, private_key_pem):
     signature = pss.new(key).sign(digest)
 
     return base64.b64encode(signature).decode("ascii")
-
 
 def verify_signature(payload, signature_b64, public_key_pem):
     """Verify an RSA digital signature."""
