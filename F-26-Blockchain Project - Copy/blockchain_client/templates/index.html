@@ -1,100 +1,294 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blockchain Client</title>
-    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/static/vendor/DataTables/css/datatables.min.css">
-    <link rel="stylesheet" href="/static/vendor/font-awesome/font-awesome.min.css">
-    <link rel="stylesheet" href="/static/vendor/bootstrap/css/custom.css">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
-        <div class="container">
-            <a href="#" class="navbar-brand">Blockchain Client</a>
 
-            <div class="collapse navbar-collapse">
-                <ul class="navbar-nav ml-auto">
-                    <li class="nav-item active">
-                        <a href="/" class="nav-link">Wallet Generator</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/make/transaction" class="nav-link">Make Transaction</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/view/transactions" class="nav-link">View Transactions</a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12 text-center">
-                <div class="card-body">
-                    <h4 class="card-title">Wallet Generator</h4>
-                    <p class="card-text">Click on the button below to generate your blockchain wallet</p>
-                    <input type="button" class="btn btn-primary btn-lg" value="Generate Wallet">
+    <title>MediChain - Medical Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/custom.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>MediChain</h1>
+        <p>Blockchain-Based Medical Record Access Management</p>
+    </header>
+
+    <main>
+
+        {% if not username %}
+
+        <div class="login-panel">
+
+            <h2>Login to MediChain</h2>
+
+            <p>Sign in to access the medical management system.</p>
+
+            {% if error %}
+                <div class="error-message">
+                    {{ error }}
                 </div>
-            </div>
+            {% endif %}
+
+            <form action="{{ url_for('login') }}" method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ session.csrf_token }}">
+
+                <label for="username">Username</label>
+
+                <input type="text"
+                       id="username"
+                       name="username"
+                       placeholder="Enter username"
+                       required>
+
+                <label for="password">Password</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Enter password"
+                       required>
+
+                <button type="submit">Login</button>
+
+            </form>
+
         </div>
-  
-    <div class="container">
-        <div class="row">
-            <label class="col-sm-2">Public Key :</label>
-            <textarea id="public_key" rows="5" class="form-control" readonly>
-            </textarea>
+
+        {% else %}
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">
+                Dashboard
+            </a>
+
+            {% if role != 'ADMINISTRATOR' %}
+
+                <a href="{{ url_for('make_transactions') }}">
+                    Medical Records
+                </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('view_transactions') }}">
+                Audit History
+            </a>
+
+            <form action="{{ url_for('logout') }}" method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ session.csrf_token }}">
+
+                <button type="submit">Logout</button>
+
+            </form>
+
+        </nav>
+
+        {% with messages = get_flashed_messages() %}
+
+            {% for message in messages %}
+
+                <div class="notification">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        <section class="panel">
+
+            <h2>Welcome, {{ username }}</h2>
+
+            <p>User ID: {{ user_id }}</p>
+
+            <p>Role: {{ role | title }}</p>
+
+            {% if blockchain_online %}
+
+                <p class="granted">
+                    Blockchain Status: Online
+                </p>
+
+            {% else %}
+
+                <p class="denied">
+                    Blockchain Status: Offline
+                </p>
+
+            {% endif %}
+
+        </section>
+
+        <div class="dashboard">
+
+            {% if role == 'PATIENT' %}
+
+            <section class="panel">
+
+                <h3>My Medical Records</h3>
+
+                <p>View your own medical records securely.</p>
+
+                <a class="button"
+                   href="{{ url_for('make_transactions') }}">
+                    View Medical Records
+                </a>
+
+            </section>
+
+            <section class="panel">
+
+                <h3>Manage Doctor Permissions</h3>
+
+                <p>
+                    Authorize or revoke a doctor's access
+                    to your medical records.
+                </p>
+
+                <form action="{{ url_for('manage_permissions') }}"
+                      method="POST">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ session.csrf_token }}">
+
+                    <label for="doctor">Select Doctor</label>
+
+                    <select id="doctor" name="doctor">
+
+                        <option value="doctor1">
+                            Doctor 1 - DOC-001
+                        </option>
+
+                    </select>
+
+                    <button type="submit"
+                            name="action"
+                            value="grant">
+
+                        Grant Access
+
+                    </button>
+
+                    <button type="submit"
+                            name="action"
+                            value="revoke"
+                            class="danger">
+
+                        Revoke Access
+
+                    </button>
+
+                </form>
+
+                <h4>Authorized Doctors</h4>
+
+                {% for doctor in permissions %}
+
+                    <p class="granted">
+                        {{ doctor }} - Authorized
+                    </p>
+
+                {% else %}
+
+                    <p>No doctors currently authorized.</p>
+
+                {% endfor %}
+
+            </section>
+
+            {% elif role == 'DOCTOR' %}
+
+            <section class="panel">
+
+                <h3>Request Medical Record Access</h3>
+
+                <p>
+                    Request access to a patient's medical record.
+                    Access depends on the patient's authorization.
+                </p>
+
+                <a class="button"
+                   href="{{ url_for('make_transactions') }}">
+
+                    Request Access
+
+                </a>
+
+            </section>
+
+            {% elif role == 'ADMINISTRATOR' %}
+
+            <section class="panel">
+
+                <h3>Administrator Dashboard</h3>
+
+                <p>
+                    Monitor medical record access attempts,
+                    review digital signature verification
+                    and check blockchain integrity.
+                </p>
+
+                <p>
+                    Administrators cannot directly access
+                    confidential medical records.
+                </p>
+
+                <a class="button"
+                   href="{{ url_for('view_transactions') }}">
+
+                    Manage Audit Events
+
+                </a>
+
+            </section>
+
+            {% endif %}
+
+            <section class="panel">
+
+                <h3>Audit History</h3>
+
+                <p>
+                    Review medical record access attempts,
+                    timestamps and blockchain verification status.
+                </p>
+
+                <a class="button"
+                   href="{{ url_for('view_transactions') }}">
+
+                    View Audit History
+
+                </a>
+
+            </section>
+
         </div>
-    </div>
-    <br>
-    <div class="container">
-        <div class="row">
-            <label class="col-sm-2">Private Key :</label>
-            <textarea id="private_key" rows="5" class="form-control" readonly>
-            </textarea>
-        </div>
-    </div>
-    <br>
-    <div class="row" id="warning" style="display:none">
-        <div class="col-sm-12">
-            <div class="alert alert-danger" role="alert">
-                IMPORTANT
-                <ul>
-                    <li>
-                        Save your Private & Public keys. They can not recovered
-                    </li>
-                    <li>
-                        Do not share your Private Key
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-    <script src="/static/vendor/jquery/jquery.min.js"></script>
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/DataTables/js/datatables.min.js"></script>
-    <script src="/static/vendor/DataTables/js/ellipsis.js"></script>
-    <script>
-        $(function(){
-            $('input').click(function(){
-                $.ajax({
-                    url:'/wallet/new',
-                    type:'GET',
-                    success:function(response){
-                        document.getElementById("public_key").innerHTML = 
-                        response['public_key']
-                        document.getElementById("private_key").innerHTML = 
-                        response['private_key']
-                        document.getElementById("warning").style.display="block";
-                    },
-                    error:function(error){
-                        console.log(error)
-                    }
-                })
-            })
-        })
-    </script>
+
+        {% endif %}
+
+    </main>
+
+    <footer>
+
+        <p>MediChain | Medical Record Access Auditing</p>
+
+        <p>Blockchain Security Project</p>
+
+    </footer>
+
 </body>
+
 </html>
