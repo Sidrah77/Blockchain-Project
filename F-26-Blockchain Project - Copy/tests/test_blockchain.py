@@ -23,7 +23,7 @@ from security import (
     sha256_hash
 )
 
-from blockchain import blockchain
+from blockchain import Blockchain
 
 
 class BlockchainSecurityTests(unittest.TestCase):
@@ -119,9 +119,10 @@ class BlockchainSecurityTests(unittest.TestCase):
             self.chain.valid_chain(self.chain.chain)
         )
 
+
     def test_tampered_event_is_detected(self):
 
-        event = self.make_events()
+        event = self.make_event()
 
         self.chain.add_audit_event(event)
 
@@ -135,6 +136,7 @@ class BlockchainSecurityTests(unittest.TestCase):
         self.assertFalse(
             self.chain.valid_chain(self.chain.chain)
         )
+
 
     def test_tampered_previous_hash_is_detected(self):
 

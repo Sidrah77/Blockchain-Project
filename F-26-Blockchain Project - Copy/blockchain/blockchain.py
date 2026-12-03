@@ -12,6 +12,7 @@ import json
 import hashlib
 import requests
 from urllib.parse import urlparse
+from audit import validate_audit_event
 
 MINING_SENDER = "The Blockchain"
 MINING_REWARD = 1
@@ -22,9 +23,11 @@ class Blockchain:
 
     def __init__(self):
         self.transactions = []
+        self.pending_events = []
         self.chain = []
         self.nodes = set()
         self.node_id = str(uuid4()).replace('-', '')
+
         # Create the genesis block
         self.create_block(0, '00')
 
@@ -38,18 +41,22 @@ class Blockchain:
             raise ValueError('Invalid URL')
 
     def create_block(self, nonce, previous_hash):
-        """
-        Add a block of transactions to the blockchain
-        """
-        block = {'block_number': len(self.chain) + 1,
-                 'timestamp': time(),
-                 'transactions': self.transactions,
-                 'nonce': nonce,
-                 'previous_hash': previous_hash}
+        """Create a new blockchain block."""
 
-        # Reset the current list of transactions
+        block = {
+            'block_number': len(self.chain) + 1,
+            'timestamp': time(),
+            'transactions': self.transactions,
+            'events': self.pending_events,
+            'nonce': nonce,
+            'previous_hash': previous_hash
+        }
+
         self.transactions = []
+        self.pending_events = []
+
         self.chain.append(block)
+
         return block
 
     def verify_transaction_signature(self, sender_public_key, signature, transaction):
@@ -61,6 +68,33 @@ class Blockchain:
             return True
         except ValueError:
             return False
+
+    def add_audit_event(self, event):
+        """Validate and add a medical audit event."""
+
+        if not validate_audit_event(event):
+            return False
+
+        self.pending_events.append(event)
+
+        return len(self.chain) + 1
+
+
+    def mine_pending_events(self):
+        """Create a new block containing pending audit events."""
+
+        if not self.pending_events:
+            return None
+
+        previous_block = self.chain[-1]
+        previous_hash = self.hash(previous_block)
+
+        block = self.create_block(
+            nonce=0,
+            previous_hash=previous_hash
+        )
+
+        return block
 
     @staticmethod
     def valid_proof(transactions, last_hash, nonce, difficulty=MINING_DIFFICULTY):
@@ -109,24 +143,61 @@ class Blockchain:
         return False
 
     def valid_chain(self, chain):
+        """Validate blockchain integrity and audit events."""
+
+        if not chain:
+            return False
+
         last_block = chain[0]
-        current_index = 1
 
-        while current_index < len(chain):
+        for current_index in range(1, len(chain)):
+
             block = chain[current_index]
-            if block['previous_hash'] != self.hash(last_block):
+
+            # Check connection to previous block
+            if block.get('previous_hash') != self.hash(last_block):
                 return False
 
-            transactions = block['transactions'][:-1]
-            transaction_elements = ['sender_public_key', 'recipient_public_key', 'amount']
-            transactions = [OrderedDict((k, transaction[k]) for k in transaction_elements) for transaction in
-                            transactions]
+            # Validate medical audit events
+            events = block.get('events', [])
 
-            if not self.valid_proof(transactions, block['previous_hash'], block['nonce'], MINING_DIFFICULTY):
-                return False
+            for event in events:
+                if not validate_audit_event(event):
+                    return False
+
+            # Preserve validation for older cryptocurrency blocks
+            transactions = block.get('transactions', [])
+
+            if transactions:
+                try:
+                    transaction_elements = [
+                        'sender_public_key',
+                        'recipient_public_key',
+                        'amount'
+                    ]
+
+                    mining_transactions = transactions[:-1]
+
+                    mining_transactions = [
+                        OrderedDict(
+                            (key, transaction[key])
+                            for key in transaction_elements
+                        )
+                        for transaction in mining_transactions
+                    ]
+
+                    if not self.valid_proof(
+                        mining_transactions,
+                        block['previous_hash'],
+                        block['nonce'],
+                        MINING_DIFFICULTY
+                    ):
+                        return False
+
+                except (KeyError, TypeError):
+                    return False
 
             last_block = block
-            current_index += 1
 
         return True
 
