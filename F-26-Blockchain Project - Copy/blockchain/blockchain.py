@@ -12,7 +12,7 @@ import json
 import hashlib
 import requests
 from urllib.parse import urlparse
-from audit import validate_audit_event
+from audit import create_audit_event, validate_audit_event
 
 MINING_SENDER = "The Blockchain"
 MINING_REWARD = 1
@@ -342,6 +342,167 @@ def register_node():
         'total_nodes': [node for node in blockchain.nodes]
     }
     return jsonify(response), 200
+
+
+
+# Medical blockchain health check
+@app.route('/health', methods=['GET'])
+def health():
+
+    return jsonify({
+        'status': 'running',
+        'application': 'MediChain'
+    }), 200
+
+
+# Receive signed medical audit events
+@app.route('/audit-events', methods=['POST'])
+def submit_audit_event():
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+
+        return jsonify({
+            'error': 'Send the audit event as JSON.'
+        }), 400
+
+    required_fields = [
+        'event_id',
+        'user_id',
+        'user_role',
+        'patient_id',
+        'record_id',
+        'action',
+        'access_status',
+        'timestamp',
+        'public_key',
+        'signature'
+    ]
+
+    missing = [
+        field for field in required_fields
+        if field not in data
+    ]
+
+    if missing:
+
+        return jsonify({
+            'error': 'Missing required fields.',
+            'missing': missing
+        }), 400
+
+    try:
+
+        event = create_audit_event(
+            user_id=data['user_id'],
+            user_role=data['user_role'],
+            patient_id=data['patient_id'],
+            record_id=data['record_id'],
+            action=data['action'],
+            access_status=data['access_status'],
+            public_key=data['public_key'],
+            signature=data['signature'],
+            timestamp=data['timestamp'],
+            event_id=data['event_id']
+        )
+
+        block_number = blockchain.add_audit_event(event)
+
+        if block_number is False:
+
+            return jsonify({
+                'error': 'Invalid audit event or digital signature.'
+            }), 400
+
+    except (ValueError, TypeError, KeyError) as error:
+
+        return jsonify({
+            'error': str(error)
+        }), 400
+
+    return jsonify({
+        'message': 'Audit event accepted and waiting to be mined.',
+        'event': event,
+        'target_block': block_number
+    }), 201
+
+
+# Retrieve medical audit events
+@app.route('/audit-events', methods=['GET'])
+def get_audit_events():
+
+    confirmed = [
+        event
+        for block in blockchain.chain
+        for event in block.get('events', [])
+    ]
+
+    pending = blockchain.pending_events
+
+    return jsonify({
+        'confirmed_events': confirmed,
+        'pending_events': pending,
+        'total': len(confirmed) + len(pending)
+    }), 200
+
+
+# Mine pending medical audit events
+@app.route('/mine', methods=['POST'])
+def mine_audit_events():
+
+    if not blockchain.pending_events:
+
+        return jsonify({
+            'error': 'There are no pending audit events to mine.'
+        }), 400
+
+    # Avoid mixing pending cryptocurrency transactions
+    # with medical audit blocks.
+    if blockchain.transactions:
+
+        return jsonify({
+            'error': 'Pending cryptocurrency transactions must be resolved first.'
+        }), 409
+
+    try:
+
+        block = blockchain.mine_pending_events()
+
+        if block is None:
+
+            return jsonify({
+                'error': 'Unable to create medical audit block.'
+            }), 400
+
+    except ValueError as error:
+
+        return jsonify({
+            'error': str(error)
+        }), 400
+
+    return jsonify({
+        'message': 'New block mined.',
+        'block': block
+    }), 201
+
+
+# Verify blockchain integrity
+@app.route('/chain/validate', methods=['GET'])
+def validate_chain():
+
+    valid = blockchain.valid_chain(blockchain.chain)
+
+    return jsonify({
+        'valid': valid,
+        'message': (
+            'Blockchain is valid.'
+            if valid
+            else 'Blockchain integrity check failed.'
+        )
+    }), 200
+
+
 
 
 if __name__ == '__main__':
