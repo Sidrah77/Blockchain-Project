@@ -1,3 +1,221 @@
+/* MediChain - Medical Access Security */
+/* Shared visual identity with the blockchain node interface */
+:root {
+    color-scheme: dark;
+    --background: #0b1220;
+    --surface: #111c2d;
+    --surface-light: #18263a;
+    --primary: #10b981;
+    --primary-hover: #059669;
+    --success: #34d399;
+    --danger: #fb7185;
+    --warning: #fbbf24;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(148, 163, 184, .16);
+    --shadow: 0 12px 35px rgba(0, 0, 0, .20);
+    --radius: 16px;
+}
+
+* { box-sizing: border-box; }
 body {
-	padding-top: 54px;
-	}
+    margin: 0;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font: 15px/1.65 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+body:has(.fixed-top) { padding-top: 90px; }
+::selection { background: #10b981; color: #06251b; }
+a { color: var(--success); text-decoration: none; transition: color .2s; }
+a:hover { color: #a7f3d0; text-decoration: none; }
+h1, h2, h3, h4, h5, h6 { color: var(--text); line-height: 1.25; font-weight: 700; }
+h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -.8px; }
+h2 { font-size: clamp(21px, 3vw, 27px); letter-spacing: -.4px; }
+h3 { font-size: 19px; }
+p { margin: 0 0 16px; }
+small, .muted, .text-muted, .subtitle, .description, .card-text { color: var(--muted) !important; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+
+/* Header and navigation */
+header, .navbar, .site-header, .topbar {
+    background: #101b2b !important;
+    border-bottom: 1px solid var(--border);
+    padding: 18px clamp(16px, 4vw, 48px);
+}
+header h1, .navbar-brand, .brand, .logo {
+    color: var(--text) !important;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    margin: 0;
+}
+.navbar-brand::before, .brand::before { content: '◆'; color: var(--primary); margin-right: 10px; }
+header p { color: var(--muted); margin: 4px 0 0; }
+nav, .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+nav a, .nav-link {
+    color: var(--muted) !important;
+    display: inline-block;
+    padding: 9px 13px;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: background .2s, color .2s;
+}
+nav a:hover, .nav-link:hover, nav a.active, .nav-item.active .nav-link {
+    background: rgba(16,185,129,.12);
+    color: var(--success) !important;
+}
+nav form { margin: 0; }
+
+/* Main workspace and cards */
+main, .container, .main-content, .page-container {
+    width: min(1200px, calc(100% - 40px));
+    margin: 32px auto;
+}
+header .container, .navbar .container { margin: 0 auto; }
+.dashboard { display: grid; gap: 22px; }
+.panel, .card, .login-panel, .dashboard-card, .stat-card, .medical-record, .alert-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: clamp(20px, 3vw, 32px);
+    box-shadow: var(--shadow);
+    min-width: 0;
+    transition: border-color .22s, box-shadow .22s;
+}
+.panel, .medical-record { margin-bottom: 22px; }
+.dashboard > .panel, .dashboard > .card { margin-bottom: 0; }
+.panel > :first-child, .card > :first-child { margin-top: 0; }
+.panel:hover, .card:hover, .stat-card:hover, .login-panel:hover {
+    border-color: rgba(52,211,153,.35);
+    box-shadow: 0 14px 38px rgba(0,0,0,.26);
+}
+.card-body { padding: 0; }
+.card-title { color: var(--text); }
+.dashboard-grid, .cards, .card-grid, .stats, .stats-grid, .statistics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+.dashboard-card, .stat-card, a.card { transition: transform .22s, border-color .22s, box-shadow .22s; }
+.dashboard-card:hover, .stat-card:hover, a.card:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+    box-shadow: 0 12px 30px rgba(16,185,129,.10);
+}
+.stat-number { display: block; font-size: 34px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat-label { color: var(--muted); font-size: 13px; }
+.login-panel { width: min(100%, 460px); margin: 48px auto; padding: clamp(24px, 5vw, 40px); }
+.login-panel h1, .login-panel h2 { text-align: center; }
+
+/* Forms */
+label { display: block; color: var(--muted); font-weight: 600; font-size: 14px; margin: 12px 0 7px; }
+input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]), select, textarea, .form-control {
+    width: 100%; min-width: 0; min-height: 48px;
+    background: var(--surface-light);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font: inherit;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+    transition: border-color .2s, box-shadow .2s;
+}
+input::placeholder, textarea::placeholder { color: #94a3b8; opacity: .75; }
+input:hover, select:hover, textarea:hover { border-color: #64748b; }
+input:focus, select:focus, textarea:focus, .form-control:focus {
+    outline: none; background: var(--surface-light); color: var(--text);
+    border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,.17);
+}
+select option { background: var(--surface-light); color: var(--text); }
+input[type=checkbox], input[type=radio] { accent-color: var(--primary); }
+
+/* Buttons and interactive hover states */
+button, .button, .btn, input[type=submit] {
+    display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+    background: var(--primary); color: #06251b;
+    border: 1px solid transparent; border-radius: 9px;
+    padding: 11px 20px; min-height: 42px;
+    font: inherit; font-weight: 700; text-decoration: none;
+    cursor: pointer;
+    transition: background .2s, color .2s, transform .2s, box-shadow .2s, border-color .2s;
+}
+button:hover, .button:hover, .btn:hover, input[type=submit]:hover {
+    background: #34d399; color: #06251b;
+    transform: translateY(-2px); box-shadow: 0 8px 24px rgba(16,185,129,.25);
+}
+button:active, .button:active, .btn:active { transform: translateY(0); }
+button:disabled, .button[aria-disabled=true], input:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+button.danger, .button.danger, .btn-danger, button[name=action][value=revoke] {
+    background: #462130; color: #fda4af; border-color: #713244;
+}
+button.danger:hover, .button.danger:hover, .btn-danger:hover, button[name=action][value=revoke]:hover {
+    background: #70283d; color: #fff; box-shadow: 0 8px 24px rgba(251,113,133,.18);
+}
+.button.secondary, .btn-secondary, button.secondary {
+    background: var(--surface-light); color: var(--text); border-color: var(--border);
+}
+.button.secondary:hover, .btn-secondary:hover, button.secondary:hover { color: var(--success); border-color: var(--primary); }
+.login-panel button, .login-panel input[type=submit] { width: 100%; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--success); outline-offset: 3px;
+}
+
+/* Security indicators and notifications */
+.granted, .authorized, .success, .online, .verified, .text-success { color: var(--success) !important; }
+.denied, .offline, .invalid, .text-danger { color: var(--danger) !important; }
+.warning, .pending, .text-warning { color: var(--warning) !important; }
+.badge, .status, .status-badge, .role-badge {
+    display: inline-block; border-radius: 999px; padding: 4px 10px;
+    background: var(--surface-light); font-size: 12px; font-weight: 700;
+}
+.badge.granted, .badge.authorized, .status.granted, .status.authorized, .status-badge.authorized { background: rgba(16,185,129,.13); color: var(--success); }
+.badge.denied, .status.denied, .status-badge.denied { background: rgba(251,113,133,.13); color: var(--danger); }
+.badge.pending, .status.pending, .status-badge.pending { background: rgba(251,191,36,.13); color: var(--warning); }
+.notification, .alert, .error-message {
+    padding: 15px 18px; border-radius: 10px; margin: 16px 0;
+    background: var(--surface-light); color: var(--text); border: 1px solid var(--border);
+}
+.notification, .alert-success { background: rgba(16,185,129,.08); border-left: 3px solid var(--primary); }
+.error-message, .alert-danger { background: rgba(251,113,133,.08); border-left: 3px solid var(--danger); color: #fda4af; }
+.alert-warning { background: rgba(251,191,36,.08); border-left: 3px solid var(--warning); }
+.medical-record { border-left: 3px solid var(--primary); }
+.confidential { color: var(--warning); font-size: 13px; }
+
+/* Audit history and cryptographic data */
+.table-container, .table-responsive { max-width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+table, .table { width: 100%; border-collapse: collapse; color: var(--text); margin: 0; }
+th, td, .table th, .table td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); border-top: 0; }
+th, .table thead th { background: var(--surface-light); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+tbody tr { transition: background .2s; }
+tbody tr:hover, .table-hover tbody tr:hover { background: rgba(16,185,129,.07); color: var(--text); }
+tbody tr:last-child td { border-bottom: 0; }
+.table-striped tbody tr:nth-of-type(odd) { background: rgba(148,163,184,.035); }
+.table-striped tbody tr:hover { background: rgba(16,185,129,.07); }
+.hash-value, code, pre, .signature, .public-key {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; color: var(--success); overflow-wrap: anywhere; word-break: break-word;
+}
+pre { padding: 14px; background: var(--background); border: 1px solid var(--border); border-radius: 8px; white-space: pre-wrap; max-width: 100%; }
+details { background: var(--surface-light); border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px; margin: 8px 0; }
+summary { cursor: pointer; color: var(--success); font-weight: 600; transition: color .2s; }
+summary:hover { color: #a7f3d0; }
+details[open] summary { margin-bottom: 12px; }
+footer { margin-top: 40px; padding: 24px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; text-align: center; }
+
+/* Responsive layouts and accessible motion */
+@media (max-width: 768px) {
+    main, .container, .main-content, .page-container { width: calc(100% - 24px); margin: 20px auto; }
+    header, .navbar, .site-header, .topbar { padding: 16px; }
+    .dashboard-grid, .cards, .card-grid, .stats, .stats-grid, .statistics { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .panel, .card, .medical-record { padding: 18px; }
+    .login-panel { margin: 24px auto; }
+    th, td, .table th, .table td { padding: 10px; }
+    .stat-number { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    button:hover, .button:hover, .btn:hover, .dashboard-card:hover, .stat-card:hover, a.card:hover { transform: none; }
+}
