@@ -1,142 +1,537 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Blockchain Frontend</title>
 
-    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/static/vendor/DataTables/css/datatables.min.css">
-    <link rel="stylesheet" href="/static/vendor/font-awesome/font-awesome.min.css">
-    <link rel="stylesheet" href="/static/css/custom.css">
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MediChain - Audit History</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/custom.css') }}">
 
 </head>
+
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
-        <div class="container">
-            <a href="#" class="navbar-brand">Blockchain Client</a>
+    <header>
 
-            <div class="collapse navbar-collapse">
-                <ul class="navbar-nav ml-auto">
-                    <li class="nav-item">
-                        <a href="/" class="nav-link">Wallet Generator</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/make/transaction" class="nav-link">Make Transaction</a>
-                    </li>
-                    <li class="nav-item active">
-                        <a href="/view/transactions" class="nav-link">View Transactions</a>
-                    </li>
-                </ul>
+        <h1>MediChain</h1>
+
+        <p>Blockchain Medical Access Audit History</p>
+
+    </header>
+
+    <main>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">
+                Dashboard
+            </a>
+
+            {% if role != 'ADMINISTRATOR' %}
+
+                <a href="{{ url_for('make_transactions') }}">
+                    Medical Records
+                </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('view_transactions') }}">
+                Audit History
+            </a>
+
+            <form action="{{ url_for('logout') }}" method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ session.csrf_token }}">
+
+                <button type="submit">Logout</button>
+
+            </form>
+
+        </nav>
+
+        {% with messages = get_flashed_messages() %}
+
+            {% for message in messages %}
+
+                <div class="notification">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        <!-- User information -->
+
+        <section class="panel">
+
+            <h2>Medical Access Audit History</h2>
+
+            <p>Logged in as: {{ username }}</p>
+
+            <p>User ID: {{ user_id }}</p>
+
+            <p>Role: {{ role | title }}</p>
+
+            {% if role == 'ADMINISTRATOR' %}
+
+                <p>
+                    You are viewing all recorded medical
+                    access attempts.
+                </p>
+
+            {% elif role == 'PATIENT' %}
+
+                <p>
+                    You are viewing your own access attempts
+                    and attempts to access your medical records.
+                </p>
+
+            {% else %}
+
+                <p>
+                    You are viewing your own medical
+                    record access attempts.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+        <!-- Blockchain integrity status -->
+
+        <section class="panel">
+
+            <h2>Blockchain Status</h2>
+
+            {% if blockchain_online %}
+
+                <p class="granted">
+                    Blockchain Node: Online
+                </p>
+
+            {% else %}
+
+                <p class="denied">
+                    Blockchain Node: Offline
+                </p>
+
+                <p>
+                    Unable to retrieve the blockchain audit history.
+                </p>
+
+            {% endif %}
+
+            {% if chain_valid is sameas true %}
+
+                <p class="granted">
+                    Blockchain Integrity: Valid
+                </p>
+
+                <p>
+                    The blockchain node reports that its
+                    integrity verification passed.
+                </p>
+
+            {% elif chain_valid is sameas false %}
+
+                <p class="denied">
+                    Blockchain Integrity: Invalid
+                </p>
+
+                <p>
+                    The blockchain integrity check has failed.
+                </p>
+
+            {% else %}
+
+                <p class="warning">
+
+                    Blockchain Integrity: Unable to Verify
+
+                </p>
+
+            {% endif %}
+
+            <a class="button"
+               href="{{ url_for('view_transactions') }}">
+
+                Refresh Audit History
+
+            </a>
+
+        </section>
+
+        <!-- Audit statistics -->
+
+        <div class="dashboard">
+
+            <section class="panel">
+
+                <h3>Total Access Attempts</h3>
+
+                <p class="stat-number">
+
+                    {{ logs | length }}
+
+                </p>
+
+            </section>
+
+            <section class="panel">
+
+                <h3>Authorized Decisions</h3>
+
+                <p class="stat-number granted">
+
+                    {{ logs | selectattr(
+                        'access_status',
+                        'equalto',
+                        'AUTHORIZED'
+                    ) | list | length }}
+
+                </p>
+
+            </section>
+
+            <section class="panel">
+
+                <h3>Denied Decisions</h3>
+
+                <p class="stat-number denied">
+
+                    {{ logs | selectattr(
+                        'access_status',
+                        'equalto',
+                        'DENIED'
+                    ) | list | length }}
+
+                </p>
+
+            </section>
+
+            <section class="panel">
+
+                <h3>Pending Events</h3>
+
+                <p class="stat-number warning">
+
+                    {{ logs | selectattr(
+                        'blockchain_state',
+                        'equalto',
+                        'Pending'
+                    ) | list | length }}
+
+                </p>
+
+            </section>
+
+            <section class="panel">
+
+                <h3>Confirmed Events</h3>
+
+                <p class="stat-number">
+
+                    {{ logs | selectattr(
+                        'blockchain_state',
+                        'equalto',
+                        'Confirmed'
+                    ) | list | length }}
+
+                </p>
+
+            </section>
+
+        </div>
+
+        <!-- Administrator mining controls -->
+
+        {% if role == 'ADMINISTRATOR' %}
+
+        <section class="panel">
+
+            <h2>Blockchain Administration</h2>
+
+            <p>
+                Mine pending medical audit events to add
+                them to a new blockchain block.
+            </p>
+
+            <form action="{{ url_for('mine_events') }}"
+                  method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ session.csrf_token }}">
+
+                <button type="submit"
+                        {% if not blockchain_online %}disabled{% endif %}>
+
+                    Mine Pending Events
+
+                </button>
+
+            </form>
+
+        </section>
+
+        {% endif %}
+
+        <!-- Medical access audit table -->
+
+        <section class="panel">
+
+            <h2>Medical Access Events</h2>
+
+            <p>
+                This table displays access decisions and
+                their blockchain verification status.
+            </p>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Event ID</th>
+
+                            <th>User ID</th>
+
+                            <th>Role</th>
+
+                            <th>Patient ID</th>
+
+                            <th>Record ID</th>
+
+                            <th>Action</th>
+
+                            <th>Access Decision</th>
+
+                            <th>Timestamp</th>
+
+                            <th>Blockchain Status</th>
+
+                            <th>Verification</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for log in logs %}
+
+                        <tr>
+
+                            <td>{{ log.event_id }}</td>
+
+                            <td>{{ log.user_id }}</td>
+
+                            <td>{{ log.user_role }}</td>
+
+                            <td>{{ log.patient_id }}</td>
+
+                            <td>{{ log.record_id }}</td>
+
+                            <td>{{ log.action }}</td>
+
+                            <td>
+
+                                {% if log.access_status == 'AUTHORIZED' %}
+
+                                    <span class="granted">
+                                        AUTHORIZED
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="denied">
+                                        DENIED
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {{ log.formatted_timestamp }}
+
+                            </td>
+
+                            <td>
+
+                                {% if log.blockchain_state == 'Confirmed' %}
+
+                                    <span class="granted">
+                                        Confirmed
+                                    </span>
+
+                                {% elif log.blockchain_state == 'Pending' %}
+
+                                    <span class="warning">
+                                        Pending
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="denied">
+                                        Not Recorded
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if log.verification == 'Verified - Confirmed' %}
+
+                                    <span class="granted">
+
+                                        {{ log.verification }}
+
+                                    </span>
+
+                                {% elif log.verification == 'Verified - Pending mining' %}
+
+                                    <span class="warning">
+
+                                        {{ log.verification }}
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="denied">
+
+                                        {{ log.verification }}
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="10">
+
+                                {% if blockchain_online %}
+
+                                    No medical access events recorded.
+
+                                {% else %}
+
+                                    Audit history is currently unavailable.
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
             </div>
-        </div>
-    </nav>
 
-    <!-- Blockchain Node URL Selector -->
-    <div class="container">
-      <div class="row">
-        <div class="col-lg-12">
+        </section>
 
-          <div class="card-body">
-            <h4 class="card-title">View Transactions</h4>
-            <p class="card-text">Enter a blockchain node URL and click on "View Transactions" button to check all transactions</p>
-          </div>
+        <!-- Cryptographic verification details -->
 
-        </div>
-      </div>
-    </div>
+        <section class="panel">
 
-    <div class="container alert alert-secondary">
+            <h2>Audit Verification Details</h2>
 
-        <div class="row">
-          <label class="col-sm-2">Node URL:</label>
-          <div class="col-sm-10">
-            <textarea id="node_url" rows="1" class="form-control">http://127.0.0.1:5001</textarea>
-          </div>
-        </div>
+            {% for log in logs %}
 
-        <br>
+                <details>
 
-        <div class="row">
-          <div class="col-lg-12 text-center">
-            <input type="button" id="view_transactions" class="btn btn-primary btn-lg" value="View Transactions">
-          </div>
-        </div>
+                    <summary>
 
-    </div>
+                        {{ log.event_id }} -
+                        {{ log.verification }}
 
-    <br>
-    <!-- Blockchain Transactions Table -->
-    <div class="container">
-      <table id="transactions_table" class="table table-striped table-bordered" cellspacing="0" width="100%">
-      </table>
-    </div>
+                    </summary>
 
-    <script src="/static/vendor/jquery/jquery.min.js"></script>
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/DataTables/js/datatables.min.js"></script>
-    <script src="/static/vendor/DataTables/js/ellipsis.js"></script>
+                    <p>
 
-    <script>
-        $(function() {
+                        <strong>Event Hash:</strong>
 
-            $('#view_transactions').click(function(){
+                    </p>
 
-              $.ajax({
-                url: document.getElementById("node_url").value + "/chain",
-                type: 'GET',
-                success: function(response){
+                    <p class="hash-value">
 
-                  console.log(response);
-                  //Generate Transactions Table
-                  var transactions = [];
-                  count = 1;
+                        {{ log.event_hash | default('Not recorded') }}
 
-                  for (i = 1; i < response.length; i++) {
-                    for (j = 0; j < response["chain"][i]["transactions"].length; j++) {
+                    </p>
 
-                      //format date
-                      var options = {  year: "numeric", month: "short",  day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"  };
-                      var date = new Date(response["chain"][i]["timestamp"] * 1000);
-                      var formattedDateTime = date.toLocaleTimeString("en-us", options);
+                    <p>
 
-                      transaction = [count,
-                                    response["chain"][i]["transactions"][j]["recipient_public_key"],
-                                    response["chain"][i]["transactions"][j]["sender_public_key"],
-                                    response["chain"][i]["transactions"][j]["amount"],
-                                    formattedDateTime,
-                                    response["chain"][i]["block_number"]];
-                      transactions.push(transaction);
+                        <strong>RSA Digital Signature:</strong>
 
-                      count += 1;
-                    };
-                  };
+                    </p>
 
-                  // Restrict a column to 10 characters, do split words
-                    $('#transactions_table').dataTable( {
-                      data: transactions,
-                      columns: [{ title: "#" },
-                                { title: "Recipient Public Key"},
-                                { title: "Sender Public Key"},
-                                { title: "Amount"},
-                                { title: "Timestamp"},
-                                { title: "Block"}],
-                      columnDefs: [ {targets: [1,2,3,4,5], render: $.fn.dataTable.render.ellipsis( 25 )}]
-                    } );
+                    <p class="hash-value">
 
-                },
-                error: function(error){
-                  console.log(error);
-                }
-              });
-            });
+                        {{ log.signature }}
 
-        });
+                    </p>
 
-    </script>
+                    <p>
+
+                        <strong>Public Key:</strong>
+
+                    </p>
+
+                    <pre class="hash-value">{{ log.public_key }}</pre>
+
+                    <p>
+
+                        <strong>Verification Result:</strong>
+
+                        {{ log.verification }}
+
+                    </p>
+
+                </details>
+
+            {% else %}
+
+                <p>No verification details available.</p>
+
+            {% endfor %}
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        <p>MediChain | Medical Record Access Auditing</p>
+
+        <p>Blockchain Security Project</p>
+
+    </footer>
 
 </body>
+
 </html>
