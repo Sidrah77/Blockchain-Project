@@ -344,9 +344,17 @@
                 return "Unknown";
             }
 
-            return date.toISOString()
-                .replace("T", " ")
-                .replace(/\.\d{3}Z$/, " UTC");
+            return date.toLocaleString("en-CA", {
+                timeZone: "America/Toronto",
+                year: "numeric",
+                month: "short",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: true,
+                timeZoneName: "short"
+            });
         }
 
         // Display operation results

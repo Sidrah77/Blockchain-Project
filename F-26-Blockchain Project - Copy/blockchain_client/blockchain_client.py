@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 from werkzeug.security import check_password_hash
 from functools import wraps
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from time import time
 from uuid import uuid4
@@ -350,14 +351,16 @@ def blockchain_health():
 def format_timestamp(timestamp):
 
     try:
-
-        return datetime.fromtimestamp(
+        local_time = datetime.fromtimestamp(
             float(timestamp),
-            timezone.utc
-        ).strftime("%Y-%m-%d %H:%M:%S UTC")
+            tz=ZoneInfo("America/Toronto")
+        )
+
+        return local_time.strftime(
+            "%b %d, %Y - %I:%M:%S %p %Z"
+        )
 
     except (ValueError, TypeError, OverflowError, OSError):
-
         return "Unknown timestamp"
 
 
