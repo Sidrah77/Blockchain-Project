@@ -1,208 +1,902 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Blockchain Frontend</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/static/vendor/DataTables/css/datatables.min.css">
-    <link rel="stylesheet" href="/static/vendor/font-awesome/font-awesome.min.css">
+    <title>MediChain | Blockchain Explorer</title>
+
     <link rel="stylesheet" href="/static/css/custom.css">
-
+    <link rel="stylesheet" href="/static/vendor/font-awesome/font-awesome.min.css">
 </head>
-<body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
-        <div class="container">
-            <a href="#" class="navbar-brand">Blockchain Frontend</a>
+<body class="explorer-body">
 
-            <div class="collapse navbar-collapse">
-                <ul class="navbar-nav ml-auto">
-                    <li class="nav-item active">
-                        <a href="/" class="nav-link">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/configure" class="nav-link">Configure</a>
-                    </li>
-                </ul>
+    <!-- Navigation -->
+    <header class="explorer-header">
+        <div class="explorer-nav">
+
+            <a href="/" class="explorer-brand">
+                <i class="fa fa-cubes"></i>
+                Medi<span>Chain</span>
+                <small>EXPLORER</small>
+            </a>
+
+            <nav class="explorer-links">
+                <a href="/" class="active">
+                    <i class="fa fa-dashboard"></i>
+                    Overview
+                </a>
+
+                <a href="/configure">
+                    <i class="fa fa-cog"></i>
+                    Configure Nodes
+                </a>
+            </nav>
+
+            <div id="connection_status" class="connection-status">
+                Connecting...
             </div>
+
         </div>
-    </nav>
+    </header>
 
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12 text-center">
-                <div class="card-body">
-                    <h4 class="card-title">Transactions to be added to the next block</h4>
-                    <button type="submit" id="refresh_transactions" class="btn btn-primary">
-                        <i class="fa fa-refresh"></i>
-                    </button>
+    <main class="explorer-container">
 
+        <!-- Page introduction -->
+        <section class="explorer-hero">
+
+            <div>
+                <span class="eyebrow">
+                    BLOCKCHAIN ADMINISTRATION
+                </span>
+
+                <h1>Blockchain Overview</h1>
+
+                <p>
+                    Monitor medical audit events, inspect blockchain
+                    blocks and verify cryptographic integrity.
+                </p>
+            </div>
+
+            <button id="refresh_button" class="explorer-button secondary">
+                <i class="fa fa-refresh"></i>
+                Refresh Data
+            </button>
+
+        </section>
+
+        <div id="notification" class="explorer-notification"
+             role="status" aria-live="polite" hidden>
+        </div>
+
+        <!-- Blockchain statistics -->
+        <section class="explorer-stats">
+
+            <article class="explorer-stat">
+                <i class="fa fa-cubes"></i>
+                <p>Total Blocks</p>
+                <h2 id="total_blocks">--</h2>
+                <small>Blocks in the blockchain</small>
+            </article>
+
+            <article class="explorer-stat">
+                <i class="fa fa-check-circle"></i>
+                <p>Confirmed Events</p>
+                <h2 id="confirmed_count">--</h2>
+                <small>Recorded medical access attempts</small>
+            </article>
+
+            <article class="explorer-stat pending-stat">
+                <i class="fa fa-clock-o"></i>
+                <p>Pending Events</p>
+                <h2 id="pending_count">--</h2>
+                <small>Waiting to be mined</small>
+            </article>
+
+            <article class="explorer-stat">
+                <i class="fa fa-shield"></i>
+                <p>Chain Integrity</p>
+                <h2 id="chain_integrity">--</h2>
+                <small>Blockchain validation result</small>
+            </article>
+
+        </section>
+
+        <!-- Pending events -->
+        <section class="explorer-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>
+                        <i class="fa fa-clock-o"></i>
+                        Pending Medical Audit Events
+                    </h2>
+
+                    <p>
+                        Verified medical access attempts waiting
+                        to be included in a blockchain block.
+                    </p>
+                </div>
+
+                <button id="mine_button"
+                        class="explorer-button"
+                        disabled>
+                    <i class="fa fa-cubes"></i>
+                    Mine Pending Events
+                </button>
+            </div>
+
+            <div class="explorer-table-wrap">
+                <table class="explorer-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Patient</th>
+                            <th>Record</th>
+                            <th>Action</th>
+                            <th>Access Status</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="pending_table">
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                Loading pending events...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Confirmed events -->
+        <section class="explorer-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>
+                        <i class="fa fa-history"></i>
+                        Confirmed Medical Audit Events
+                    </h2>
+
+                    <p>
+                        Medical access attempts recorded
+                        in the blockchain.
+                    </p>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div class="container">
-        <table id="unmined_transactions_table" class="table table-bordered" cellspacing="0" width="100%">
+            <div class="explorer-filters">
 
-        </table>
+                <input type="search"
+                       id="event_search"
+                       aria-label="Search audit events"
+                       placeholder="Search by user, record or event ID...">
 
-        <div class="col-lg-12 text-center">
-            <input type="button" id="mine_button" class="btn btn-primary btn-lg" value="Mine">
-        </div>
-    </div>
+                <select id="status_filter"
+                        aria-label="Filter access status">
+                    <option value="ALL">All Access Statuses</option>
+                    <option value="AUTHORIZED">Authorized</option>
+                    <option value="DENIED">Denied</option>
+                </select>
 
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12 text-center">
-                <div class="card-body">
-                    <h4 class="card-title">Transactions on the blockchain</h4>
-                    <button type="submit" id="refresh_blockchain" class="btn btn-primary">
-                        <i class="fa fa-refresh"></i>
-                    </button>
+            </div>
 
+            <div class="explorer-table-wrap">
+                <table class="explorer-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Patient</th>
+                            <th>Record</th>
+                            <th>Action</th>
+                            <th>Access Status</th>
+                            <th>Timestamp</th>
+                            <th>Block</th>
+                            <th>Cryptography</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="confirmed_table">
+                        <tr>
+                            <td colspan="10" class="empty-state">
+                                Loading confirmed events...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Blockchain ledger -->
+        <section class="explorer-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>
+                        <i class="fa fa-link"></i>
+                        Blockchain Ledger
+                    </h2>
+
+                    <p>
+                        Expand individual blocks to inspect their
+                        contents, nonces and cryptographic links.
+                    </p>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div class="container">
-        <table id="transactions_table" class="table table-bordered" cellspacing="0" width="100%">
+            <div id="blockchain_ledger">
+                <p class="empty-state">Loading blockchain...</p>
+            </div>
 
-        </table>
-    </div>
+        </section>
 
+        <!-- Original cryptocurrency transactions -->
+        <section class="explorer-panel">
 
-    <script src="/static/vendor/jquery/jquery.min.js"></script>
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/DataTables/js/datatables.min.js"></script>
-    <script src="/static/vendor/DataTables/js/ellipsis.js"></script>
+            <details class="legacy-section">
+
+                <summary>
+                    <i class="fa fa-exchange"></i>
+                    Original Proof of Work Transactions
+                </summary>
+
+                <p>
+                    Legacy transactions and mining rewards from
+                    the original blockchain implementation.
+                    These are separate from medical audit events.
+                </p>
+
+                <div class="explorer-table-wrap">
+                    <table class="explorer-table">
+
+                        <thead>
+                            <tr>
+                                <th>Block</th>
+                                <th>Sender Public Key</th>
+                                <th>Recipient Public Key</th>
+                                <th>Amount</th>
+                                <th>Nonce</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="legacy_table"></tbody>
+
+                    </table>
+                </div>
+
+            </details>
+
+        </section>
+
+        <footer class="explorer-footer">
+            MediChain &middot; Blockchain Security Project
+            <br>
+            Local academic demonstration
+        </footer>
+
+    </main>
 
     <script>
-        $(function() {
 
-            $.ajax({
-                url: "/chain",
-                type: "GET",
-                success: function(response) {
-                    let transactions = []
-                    let count = 1
+        // Store blockchain information retrieved from the API
+        let blockchainData = [];
+        let confirmedEvents = [];
+        let pendingEvents = [];
+        let loading = false;
 
-                    for (i=0; i<response['length']; i++) {
-                        for (j=0; j<response['chain'][i]['transactions'].length; j++) {
-                            let options = {  year: "numeric", month: "short",  day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"  };
-                            let date = new Date(response["chain"][i]["timestamp"] * 1000);
-                            formattedTimestamp = date.toLocaleTimeString('en-US', options);
+        const byId = id => document.getElementById(id);
 
-                            let transaction = [
-                                count,
-                                response['chain'][i]['transactions'][j]['sender_public_key'],
-                                response['chain'][i]['transactions'][j]['recipient_public_key'],
-                                response['chain'][i]['transactions'][j]['amount'],
-                                formattedTimestamp,
-                                response['chain'][i]['block_number']
-                            ]
+        // Prevent blockchain data from being interpreted as HTML
+        function escapeHTML(value) {
 
-                            transactions.push(transaction);
-                            count += 1;
-                        }
-                    }
+            return String(value ?? "N/A").replace(
+                /[&<>"']/g,
+                character => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[character]
+            );
+        }
 
-                    $('#transactions_table').dataTable({
-                        data: transactions,
-                        columns: [
-                            {title: "#"},
-                            {title: "Sender Public Key"},
-                            {title: "Recipient Public Key"},
-                            {title: "Amount"},
-                            {title: "Timestamp"},
-                            {title: "Block#"},
+        // Retrieve JSON from an existing blockchain endpoint
+        async function apiRequest(endpoint, options = {}) {
 
-                        ],
-                        columnDefs: [{targets: [1,2,3,4,5], render: $.fn.dataTable.render.ellipsis(25)}]
-                    });
-                },
-                error: function(error) {
-                    console.log(error);
-                }
+            const response = await fetch(endpoint, {
+                cache: "no-store",
+                ...options
             });
 
+            const data = await response.json();
 
+            if (!response.ok) {
+                throw new Error(
+                    data.error || `HTTP error ${response.status}`
+                );
+            }
 
-            $.ajax({
-                url: "/transactions/get",
-                type: "GET",
-                success: function(response) {
+            return data;
+        }
 
-                    let transactions = []
-                    let count = 1
+        // Convert Unix timestamps into readable UTC dates
+        function formatTimestamp(timestamp) {
 
-                    for (i=0; i<response['transactions'].length; i++) {
+            if (timestamp === null || timestamp === undefined) {
+                return "Unknown";
+            }
 
-                        let transaction = [
-                            count,
-                            response['transactions'][i]['sender_public_key'],
-                            response['transactions'][i]['recipient_public_key'],
-                            response['transactions'][i]['amount'],
-                        ]
+            const date = new Date(Number(timestamp) * 1000);
 
-                        transactions.push(transaction);
+            if (Number.isNaN(date.getTime())) {
+                return "Unknown";
+            }
 
-                        count += 1;
-                    }
+            return date.toISOString()
+                .replace("T", " ")
+                .replace(/\.\d{3}Z$/, " UTC");
+        }
 
-                    $('#unmined_transactions_table').dataTable({
-                        data: transactions,
-                        columns: [
-                            {title: "#"},
-                            {title: "Sender Public Key"},
-                            {title: "Recipient Public Key"},
-                            {title: "Amount"},
-                        ],
-                        columnDefs: [{targets: [1,2,3], render: $.fn.dataTable.render.ellipsis(25)}]
-                    });
-                },
-                error: function(error) {
-                    console.log(error);
-                }
+        // Display operation results
+        function notify(message, success = true) {
+
+            const notification = byId("notification");
+
+            notification.hidden = false;
+            notification.textContent = message;
+
+            notification.className = success
+                ? "explorer-notification success"
+                : "explorer-notification failure";
+        }
+
+        // Display authorization status
+        function statusLabel(status) {
+
+            const style = status === "AUTHORIZED"
+                ? "authorized"
+                : status === "DENIED"
+                    ? "denied"
+                    : "pending";
+
+            return `
+                <span class="event-status ${style}">
+                    ${escapeHTML(status)}
+                </span>
+            `;
+        }
+
+        // Display cryptographic information
+        function cryptoDetails(event) {
+
+            return `
+                <details class="crypto-details">
+                    <summary>View Details</summary>
+
+                    <div class="crypto-content">
+
+                        <strong>SHA-256 Event Hash</strong>
+                        <code>
+                            ${escapeHTML(event.event_hash)}
+                        </code>
+
+                        <strong>RSA Digital Signature</strong>
+                        <code>
+                            ${escapeHTML(event.signature)}
+                        </code>
+
+                        <strong>RSA Public Key</strong>
+                        <code>
+                            ${escapeHTML(event.public_key)}
+                        </code>
+
+                    </div>
+                </details>
+            `;
+        }
+
+        // Generate a medical audit table row
+        function eventRow(event, confirmed = false) {
+
+            return `
+                <tr>
+
+                    <td class="mono">
+                        ${escapeHTML(event.event_id)}
+                    </td>
+
+                    <td>${escapeHTML(event.user_id)}</td>
+                    <td>${escapeHTML(event.user_role)}</td>
+                    <td>${escapeHTML(event.patient_id)}</td>
+                    <td>${escapeHTML(event.record_id)}</td>
+                    <td>${escapeHTML(event.action)}</td>
+
+                    <td>
+                        ${statusLabel(event.access_status)}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(formatTimestamp(event.timestamp))}
+                    </td>
+
+                    ${confirmed ? `
+                        <td>#${escapeHTML(event.block_number)}</td>
+                        <td>${cryptoDetails(event)}</td>
+                    ` : ""}
+
+                </tr>
+            `;
+        }
+
+        // Display pending audit events
+        function renderPending() {
+
+            byId("pending_table").innerHTML =
+                pendingEvents.length
+
+                ? pendingEvents.map(event => eventRow(event)).join("")
+
+                : `
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            No pending medical audit events.
+                        </td>
+                    </tr>
+                `;
+
+            byId("mine_button").disabled =
+                loading || pendingEvents.length === 0;
+        }
+
+        // Filter and display confirmed events
+        function renderConfirmed() {
+
+            const search = byId("event_search")
+                .value.toLowerCase().trim();
+
+            const selectedStatus = byId("status_filter").value;
+
+            const filtered = confirmedEvents.filter(event => {
+
+                const searchableText = [
+                    event.event_id,
+                    event.user_id,
+                    event.user_role,
+                    event.patient_id,
+                    event.record_id,
+                    event.action,
+                    event.access_status,
+                    event.block_number
+                ].join(" ").toLowerCase();
+
+                const matchesSearch =
+                    searchableText.includes(search);
+
+                const matchesStatus =
+                    selectedStatus === "ALL" ||
+                    event.access_status === selectedStatus;
+
+                return matchesSearch && matchesStatus;
             });
 
-            $('#mine_button').click(function() {
-                $.ajax({
-                    url: '/mine',
-                    type: 'GET',
-                    success: function(response) {
-                        window.location.reload();
-                    },
-                    error: function(error) {
-                        console.log(error);
-                    }
+            byId("confirmed_table").innerHTML = filtered.length
 
+                ? filtered.map(event => eventRow(event, true)).join("")
+
+                : `
+                    <tr>
+                        <td colspan="10" class="empty-state">
+                            No matching confirmed audit events.
+                        </td>
+                    </tr>
+                `;
+        }
+
+        // Display the individual blockchain blocks
+        function renderBlocks() {
+
+            const blocks = [...blockchainData].reverse();
+
+            byId("blockchain_ledger").innerHTML = blocks.length
+
+                ? blocks.map(block => {
+
+                    const events = block.events || [];
+                    const transactions = block.transactions || [];
+
+                    return `
+                        <details class="block-card">
+
+                            <summary class="block-summary">
+
+                                <div class="block-icon">
+                                    <i class="fa fa-cube"></i>
+                                </div>
+
+                                <div class="block-title">
+
+                                    <strong>
+                                        Block #${escapeHTML(block.block_number)}
+
+                                        ${block.block_number === 1
+                                            ? " — Genesis Block"
+                                            : ""}
+                                    </strong>
+
+                                    <small>
+                                        ${events.length} medical event(s)
+                                        &middot;
+                                        ${transactions.length} legacy transaction(s)
+                                    </small>
+
+                                </div>
+
+                                <span class="nonce-label">
+                                    Nonce: ${escapeHTML(block.nonce)}
+                                </span>
+
+                            </summary>
+
+                            <div class="block-content">
+
+                                <div class="block-metadata">
+
+                                    <div>
+                                        <small>Block Number</small>
+                                        <strong>
+                                            #${escapeHTML(block.block_number)}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <small>Nonce</small>
+                                        <strong>
+                                            ${escapeHTML(block.nonce)}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <small>Timestamp</small>
+                                        <strong>
+                                            ${escapeHTML(formatTimestamp(block.timestamp))}
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                                <div class="hash-panel">
+                                    <small>Previous Block Hash</small>
+
+                                    <code>
+                                        ${escapeHTML(block.previous_hash)}
+                                    </code>
+                                </div>
+
+                                <h3>Medical Audit Events</h3>
+
+                                ${events.length
+
+                                    ? events.map(event => `
+                                        <div class="block-event">
+
+                                            <div class="block-event-heading">
+
+                                                <strong>
+                                                    ${escapeHTML(event.event_id)}
+                                                </strong>
+
+                                                ${statusLabel(event.access_status)}
+
+                                            </div>
+
+                                            <p>
+                                                User:
+                                                ${escapeHTML(event.user_id)}
+                                                &middot;
+                                                Patient:
+                                                ${escapeHTML(event.patient_id)}
+                                            </p>
+
+                                            <p>
+                                                Record:
+                                                ${escapeHTML(event.record_id)}
+                                                &middot;
+                                                Action:
+                                                ${escapeHTML(event.action)}
+                                            </p>
+
+                                            ${cryptoDetails(event)}
+
+                                        </div>
+                                    `).join("")
+
+                                    : `<p class="muted-text">
+                                        No medical audit events in this block.
+                                    </p>`
+                                }
+
+                                <h3>Legacy Transactions</h3>
+
+                                ${transactions.length
+
+                                    ? transactions.map(transaction => `
+                                        <div class="block-event">
+
+                                            <p>
+                                                Sender:
+                                                ${escapeHTML(transaction.sender_public_key)}
+                                            </p>
+
+                                            <p>
+                                                Recipient:
+                                                ${escapeHTML(transaction.recipient_public_key)}
+                                            </p>
+
+                                            <p>
+                                                Amount:
+                                                ${escapeHTML(transaction.amount)}
+                                            </p>
+
+                                        </div>
+                                    `).join("")
+
+                                    : `<p class="muted-text">
+                                        No legacy transactions.
+                                    </p>`
+                                }
+
+                            </div>
+
+                        </details>
+                    `;
+
+                }).join("")
+
+                : `<p class="empty-state">No blocks available.</p>`;
+        }
+
+        // Preserve the original cryptocurrency transaction history
+        function renderLegacy() {
+
+            const transactions = blockchainData.flatMap(block =>
+
+                (block.transactions || []).map(transaction => ({
+                    ...transaction,
+                    block_number: block.block_number,
+                    nonce: block.nonce
+                }))
+            );
+
+            byId("legacy_table").innerHTML = transactions.length
+
+                ? transactions.map(transaction => `
+                    <tr>
+                        <td>#${escapeHTML(transaction.block_number)}</td>
+
+                        <td>
+                            ${escapeHTML(transaction.sender_public_key)}
+                        </td>
+
+                        <td class="mono">
+                            ${escapeHTML(transaction.recipient_public_key)}
+                        </td>
+
+                        <td>${escapeHTML(transaction.amount)}</td>
+                        <td>${escapeHTML(transaction.nonce)}</td>
+                    </tr>
+                `).join("")
+
+                : `
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            No legacy transactions recorded.
+                        </td>
+                    </tr>
+                `;
+        }
+
+        // Load real blockchain data from the backend
+        async function loadExplorer() {
+
+            loading = true;
+
+            byId("refresh_button").disabled = true;
+            byId("mine_button").disabled = true;
+
+            try {
+
+                const [chain, audit, validation] = await Promise.all([
+
+                    apiRequest("/chain"),
+                    apiRequest("/audit-events"),
+                    apiRequest("/chain/validate")
+
+                ]);
+
+                blockchainData = chain.chain || [];
+                pendingEvents = audit.pending_events || [];
+
+                // Extract confirmed events with their block numbers
+                confirmedEvents = blockchainData.flatMap(block =>
+
+                    (block.events || []).map(event => ({
+                        ...event,
+                        block_number: block.block_number
+                    }))
+
+                ).sort((a, b) => b.timestamp - a.timestamp);
+
+                byId("total_blocks").textContent =
+                    blockchainData.length;
+
+                byId("confirmed_count").textContent =
+                    confirmedEvents.length;
+
+                byId("pending_count").textContent =
+                    pendingEvents.length;
+
+                const integrity = byId("chain_integrity");
+
+                integrity.textContent = validation.valid === true
+                    ? "Valid"
+                    : "Invalid";
+
+                integrity.className = validation.valid === true
+                    ? "text-green"
+                    : "text-red";
+
+                byId("connection_status").textContent = "Node Online";
+
+                byId("connection_status").className =
+                    "connection-status online";
+
+                renderPending();
+                renderConfirmed();
+                renderBlocks();
+                renderLegacy();
+
+                return true;
+
+            } catch (error) {
+
+                byId("connection_status").textContent =
+                    "Data Unavailable";
+
+                byId("connection_status").className =
+                    "connection-status offline";
+
+                byId("chain_integrity").textContent = "Unknown";
+                byId("chain_integrity").className = "";
+
+                byId("total_blocks").textContent = "--";
+                byId("confirmed_count").textContent = "--";
+                byId("pending_count").textContent = "--";
+
+                blockchainData = [];
+                confirmedEvents = [];
+                pendingEvents = [];
+
+                renderPending();
+                renderConfirmed();
+                renderBlocks();
+                renderLegacy();
+
+                notify(
+                    "Unable to retrieve blockchain data: " + error.message,
+                    false
+                );
+
+                return false;
+
+            } finally {
+
+                loading = false;
+
+                byId("refresh_button").disabled = false;
+
+                byId("mine_button").disabled =
+                    pendingEvents.length === 0;
+            }
+        }
+
+        // Mine medical audit events through the POST endpoint
+        async function mineEvents() {
+
+            if (loading || pendingEvents.length === 0) {
+                return;
+            }
+
+            loading = true;
+
+            const button = byId("mine_button");
+
+            button.disabled = true;
+            byId("refresh_button").disabled = true;
+
+            button.textContent = "Mining...";
+
+            try {
+
+                // POST is the medical mining route.
+                // GET /mine is the original cryptocurrency route.
+                await apiRequest("/mine", {
+                    method: "POST"
                 });
-            });
 
-            $('#refresh_transactions').click(function() {
-                window.location.reload();
-            });
+                const refreshed = await loadExplorer();
 
-            $('#refresh_blockchain').click(function() {
-                $.ajax({
-                    url: '/nodes/resolve',
-                    type: 'GET',
-                    success: function(response) {
-                        window.location.reload();
-                    },
-                    error: function(error) {
-                        console.log(error);
-                    }
-                });
-            });
+                if (refreshed) {
+                    notify(
+                        "Medical audit events successfully added to the blockchain."
+                    );
+                }
 
-        });
+            } catch (error) {
+
+                await loadExplorer();
+
+                notify(
+                    "Mining request failed: " + error.message,
+                    false
+                );
+
+            } finally {
+
+                loading = false;
+
+                button.innerHTML = `
+                    <i class="fa fa-cubes"></i>
+                    Mine Pending Events
+                `;
+
+                button.disabled = pendingEvents.length === 0;
+
+                byId("refresh_button").disabled = false;
+            }
+        }
+
+        // Connect interface controls
+        byId("refresh_button").addEventListener(
+            "click",
+            async () => {
+
+                byId("notification").hidden = true;
+
+                if (await loadExplorer()) {
+                    notify("Blockchain data successfully refreshed.");
+                }
+            }
+        );
+
+        byId("mine_button").addEventListener(
+            "click",
+            mineEvents
+        );
+
+        byId("event_search").addEventListener(
+            "input",
+            renderConfirmed
+        );
+
+        byId("status_filter").addEventListener(
+            "change",
+            renderConfirmed
+        );
+
+        // Load data when the webpage opens
+        loadExplorer();
 
     </script>
 
